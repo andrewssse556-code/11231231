@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROBRAN // Winter Cheat Hub & Overlay</title>
+  <style>
+    :root {
+      --bg: #050913;
+      --bg-elev: #0b1224;
+      --bg-card: #101930;
+      --bg-card-2: #15203d;
+      --text: #f3f7ff;
+      --muted: #95a8cc;
+      --accent: #38bdf8;
+      --accent-2: #f43f5e;
+      --gold: #facc15;
+      --pine: #10b981;
+      --ok: #22c55e;
+      --border: rgba(148, 184, 235, 0.2);
+      --glow: 0 0 40px rgba(56, 189, 248, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.18), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.15), transparent 44%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.1), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Новогодний слой снега и гирлянды */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .garland {
+      position: fixed;
+      top: 68px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      padding: 0 12px;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    .garland span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: block;
+      animation: bulbPulse 1.8s infinite ease-in-out;
+    }
+
+    .garland span:nth-child(4n+1) { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 0s; }
+    .garland span:nth-child(4n+2) { background: #f43f5e; box-shadow: 0 0 10px #f43f5e; animation-delay: 0.35s; }
+    .garland span:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 10px #facc15; animation-delay: 0.7s; }
+    .garland span:nth-child(4n+4) { background: #22c55e; box-shadow: 0 0 10px #22c55e; animation-delay: 1.05s; }
+
+    @keyframes bulbPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+
+    /* Экран входа и регистрации перед доступом к сайту */
+    #authGate {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.2), transparent 45%),
+        rgba(4, 7, 15, 0.94);
+      backdrop-filter: blur(18px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    #authGate.hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .auth-card {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      background: linear-gradient(155deg, rgba(16, 25, 48, 0.96), rgba(9, 14, 28, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 50px rgba(56, 189, 248, 0.18);
+    }
+
+    .auth-side {
+      padding: 34px;
+      background: linear-gradient(170deg, rgba(56, 189, 248, 0.14), rgba(244, 63, 94, 0.12));
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .auth-side h2 {
+      font-size: 1.75rem;
+      line-height: 1.18;
+      margin: 12px 0;
+    }
+
+    .auth-side p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .auth-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .badge-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(5, 9, 19, 0.72);
+      border: 1px solid var(--border);
+      color: var(--gold);
+    }
+
+    .auth-form-pane {
+      padding: 34px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(5, 9, 19, 0.75);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .auth-tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .auth-tab.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050811;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(5, 9, 19, 0.85);
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .auth-msg {
+      min-height: 22px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      color: #fda4af;
+    }
+
+    .auth-msg.ok {
+      color: #86efac;
+    }
+
+    /* Основной сайт */
+    #siteApp {
+      position: relative;
+      z-index: 5;
+      filter: blur(8px);
+      transform: scale(0.99);
+      transition: filter 0.5s ease, transform 0.5s ease;
+    }
+
+    #siteApp.unlocked {
+      filter: none;
+      transform: none;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      background: rgba(5, 9, 19, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      font-size: 1.02rem;
+    }
+
+    .brand-badge {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* GUI кнопки с плавным свечением, бликом и откликом */
+    .btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.93rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn:hover::after {
+      left: 140%;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050811;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 36px rgba(56, 189, 248, 0.42), 0 0 22px rgba(244, 63, 94, 0.28);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.6);
+    }
+
+    .hero {
+      padding: 78px 0 54px;
+      display: grid;
+      grid-template-columns: 1.22fr 0.88fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 63, 94, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .grad-text {
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.02rem;
+      max-width: 60ch;
+      margin-bottom: 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      background: linear-gradient(180deg, rgba(16, 25, 48, 0.92), rgba(10, 16, 32, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .stat span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: linear-gradient(170deg, rgba(16, 25, 48, 0.96), rgba(9, 14, 28, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--glow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .status-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .module-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 184, 235, 0.1);
+      margin-bottom: 10px;
+      font-size: 0.89rem;
+    }
+
+    .module-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .tag-gold {
+      background: rgba(250, 204, 21, 0.15);
+      color: var(--gold);
+    }
+
+    section {
+      padding: 54px 0;
+    }
+
+    .section-head {
+      margin-bottom: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .section-head h2 {
+      font-size: 1.75rem;
+      margin-bottom: 6px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      max-width: 66ch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(16, 25, 48, 0.92), rgba(10, 16, 32, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Интерактивный GUI-симулятор меню чита прямо на сайте */
+    .gui-sim {
+      background: linear-gradient(160deg, rgba(13, 21, 41, 0.98), rgba(7, 11, 22, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--glow);
+    }
+
+    .gui-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(56, 189, 248, 0.08);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .gui-body {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 330px;
+    }
+
+    .gui-sidebar {
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(5, 9, 19, 0.45);
+    }
+
+    .gui-nav-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .gui-nav-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--text);
+    }
+
+    .gui-content {
+      padding: 20px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 184, 235, 0.1);
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      background: #273552;
+      position: relative;
+      transition: background 0.2s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-row.on .switch {
+      background: linear-gradient(135deg, var(--accent), var(--pine));
+    }
+
+    .toggle-row.on .switch::after {
+      transform: translateX(20px);
+    }
+
+    /* Каталог 50 функций */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050811;
+      border-color: transparent;
+    }
+
+    .features-50-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(7, 11, 22, 0.88);
+      border: 1px solid var(--border);
+    }
+
+    .feat-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 184, 235, 0.09);
+      font-size: 0.83rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feat-cat {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Разработчики */
+    .dev-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .dev-badge.gold {
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--gold);
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    .dev-badge.cyan {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    /* Тарифы / Кейсы */
+    .price-val {
+      font-size: 1.65rem;
+      font-weight: 900;
+      margin: 10px 0 12px;
+      color: var(--gold);
+    }
+
+    .list-clean {
+      list-style: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .list-clean li {
+      margin-bottom: 6px;
+    }
+
+    .download-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(244, 63, 94, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 24px;
+      padding: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: var(--glow);
+    }
+
+    .download-box h2 {
+      font-size: 1.65rem;
+      margin-bottom: 6px;
+    }
+
+    .download-box p {
+      color: var(--muted);
+      max-width: 58ch;
+    }
+
+    details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      list-style: none;
+    }
+
+    details p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 920px) {
+      .auth-card {
+        grid-template-columns: 1fr;
+      }
+      .auth-side {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .hero, .grid-3, .grid-2, .gui-body {
+        grid-template-columns: 1fr;
+      }
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .gui-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="garland" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- Экран входа и регистрации перед открытием сайта -->
+  <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-side">
+        <div>
+          <span class="pill">❄ WINTER EDITION • ROBRAN HUB</span>
+          <h2 id="authTitle">Вход в новогодний портал <span class="grad-text">ROBRAN</span></h2>
+          <p>
+            Придумай свой логин и пароль, чтобы зарегистрироваться и открыть сайт чита, GUI-панель,
+            список из 50 функций и загрузку сборки.
+          </p>
+          <div class="auth-badges">
+            <span class="badge-chip">★ Скачали: 100 человек</span>
+            <span class="badge-chip">50 функций</span>
+            <span class="badge-chip">New Year GUI</span>
+          </div>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--muted); margin-top: 20px;">
+          Команда: <strong>Санчес</strong> (убитый героином), <strong>SnowGhost</strong>, <strong>FrostByte</strong>.
+        </p>
+      </div>
+
+      <div class="auth-form-pane">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="tabRegister" onclick="switchAuthTab('register')">
+            Регистрация
+          </button>
+          <button type="button" class="auth-tab" id="tabLogin" onclick="switchAuthTab('login')">
+            Вход в профиль
+          </button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)">
+          <div class="field">
+            <label for="authUser">Придумай или введи никнейм</label>
+            <input id="authUser" type="text" placeholder="Например: FrostPlayer_2026" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="authPass">Придумай или введи пароль</label>
+            <input id="authPass" type="password" placeholder="Минимум 3 символа" autocomplete="current-password" required />
+          </div>
+          <div id="authMsg" class="auth-msg">
+            Поля пустые специально: придумай свой ник и пароль, чтобы войти на сайт.
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;" id="authSubmitBtn">
+            Зарегистрироваться и войти
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основной сайт -->
+  <div id="siteApp">
+    <header>
+      <div class="container nav">
+        <a class="brand" href="#">
+          <span class="brand-badge"></span>
+          <span>❄ ROBRAN // WINTER</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#features">Функции</a>
+          <a href="#gui-preview">GUI-меню</a>
+          <a href="#list-50">50 функций</a>
+          <a href="#devs">Разрабы</a>
+          <a href="#download">Скачать</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-right">
+          <span class="user-pill" id="headerUserBadge">Гость</span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="logoutToAuth()">Выйти</button>
+          <a class="btn btn-primary btn-sm" href="https://mega.nz/file/Gn43GbSD#oT5hVxenvdz0NkksKWf8-qvs-d7HhVD4zWoZyrgOpzE" target="_blank" rel="noopener noreferrer">
+            Скачать
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="pill">❄ Winter New Year Build • 50 функций • Скачали 100 человек</div>
+          <h1>Новогодний чит-хаб и оверлей для <span class="grad-text">Robran</span></h1>
+          <p>
+            Зимний интерфейс, плавные GUI-элементы, гирлянда и снегопад, каталог из 50 модулей,
+            профили конфигураций и быстрый доступ к загрузке сборки для Robran в Steam.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://mega.nz/file/Gn43GbSD#oT5hVxenvdz0NkksKWf8-qvs-d7HhVD4zWoZyrgOpzE" target="_blank" rel="noopener noreferrer">
+              Скачать архив (MEGA)
+            </a>
+            <a class="btn btn-ghost" href="#list-50">Смотреть 50 функций</a>
+            <a class="btn btn-ghost" href="#gui-preview">Открыть GUI-стенд</a>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <strong>100 чел.</strong>
+              <span>Уже скачали лоадер</span>
+            </div>
+            <div class="stat">
+              <strong>50 модулей</strong>
+              <span>ESP, Aim, Camera, Misc</span>
+            </div>
+            <div class="stat">
+              <strong>60+ FPS</strong>
+              <span>Плавный зимний GUI</span>
+            </div>
+            <div class="stat">
+              <strong>Steam x64</strong>
+              <span>Поддержка клиента</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="container">
+          <div class="panel">
+            <div class="panel-header">
+              <span>Профиль: <strong id="panelUsername">Winter_Legit.cfg</strong></span>
+              <span class="status-dot">UNDETECTED</span>
+            </div>
+            <div class="module-row">
+              <span>🎄 Winter Visual ESP & Skeletons</span>
+              <span class="tag">16 функций</span>
+            </div>
+            <div class="module-row">
+              <span>🎯 Smooth Aim & RCS Humanizer</span>
+              <span class="tag">14 функций</span>
+            </div>
+            <div class="module-row">
+              <span>❄️ Camera FOV & Winter Skybox</span>
+              <span class="tag tag-gold">7 функций</span>
+            </div>
+            <div class="module-row">
+              <span>🛡️ StreamProof & Movement Pack</span>
+              <span class="tag">13 функций</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Основные разделы функционала</h2>
+              <p>Праздничный GUI-интерфейс, гибкие бинды, защита от захвата и быстрая настройка под свой стиль игры.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <h3>🎄 Визуальный оверлей (ESP)</h3>
+              <p>2D/3D боксы, скелеты, дистанция, здоровье, лут и направление взгляда с плавной отрисовкой и фильтром видимости.</p>
+            </div>
+            <div class="card">
+              <h3>🎯 Наведение и контроль отдачи</h3>
+              <p>Плавная доводка по кривым Безье, настройка FOV и плавности, автономный RCS и рандомизация задержек.</p>
+            </div>
+            <div class="card">
+              <h3>❄️ Камера, движение и защита</h3>
+              <p>Кастомный FOV, зимнее освещение, авто-распрыжка, StreamProof-скрытие меню и мгновенная выгрузка по кнопке.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Интерактивный GUI-стенд прямо на странице -->
+      <section id="gui-preview">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Интерактивный новогодний GUI-стенд</h2>
+              <p>Потыкай переключатели и вкладки прямо здесь — посмотри, как устроено меню и его отклик.</p>
+            </div>
+          </div>
+          <div class="gui-sim">
+            <div class="gui-topbar">
+              <span>❄ ROBRAN WINTER GUI v2026.12</span>
+              <span style="color: var(--gold);">★ Скачали: 100 человек • 50 функций</span>
+            </div>
+            <div class="gui-body">
+              <div class="gui-sidebar">
+                <button type="button" class="gui-nav-btn active" onclick="switchGuiTab('esp', this)">🎄 ESP & Visuals</button>
+                <button type="button" class="gui-nav-btn" onclick="switchGuiTab('aim', this)">🎯 Aim & RCS</button>
+                <button type="button" class="gui-nav-btn" onclick="switchGuiTab('winter', this)">❄️ Winter & Security</button>
+              </div>
+              <div class="gui-content" id="guiTabContent"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Полный список 50 функций с фильтрацией -->
+      <section id="list-50">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Полный список из 50 функций чита</h2>
+              <p>Фильтруй модули по категориям или прокрути весь список из 50 пунктов.</p>
+            </div>
+            <span class="tag tag-gold" id="featCounterLabel">Показано: 50 / 50</span>
+          </div>
+          <div class="filter-bar" id="filterBar">
+            <button type="button" class="chip-btn active" onclick="filterFeatures('ALL', this)">Все (50)</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('Visuals', this)">Visuals</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('Aim', this)">Aim</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('Camera', this)">Camera</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('Movement', this)">Movement</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('Security', this)">Security</button>
+            <button type="button" class="chip-btn" onclick="filterFeatures('System', this)">System</button>
+          </div>
+          <div class="features-50-grid" id="features50Grid"></div>
+        </div>
+      </section>
+
+      <!-- Разработчики -->
+      <section id="devs">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Команда разработчиков</h2>
+              <p>Люди, которые собирали новогоднюю сборку, GUI-оболочку и модули для Robran.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <span class="dev-badge">Lead Dev • Heroin Overdose Vibe</span>
+              <h3>Санчес — убитый героином</h3>
+              <p>
+                Главный архитектор хаоса, ночных коммитов и тяжёлого новогоднего вайба. Отвечает за ядро сборки,
+                дерзкие пресеты и атмосферу «убитый героином» в курилке после релиза.
+              </p>
+            </div>
+            <div class="card">
+              <span class="dev-badge cyan">GUI & Snow Engine</span>
+              <h3>SnowGhost</h3>
+              <p>
+                Собирал новогодний GUI, гирлянды, снегопад, плавные кнопки с бликами и адаптацию под тёмные зимние темы.
+              </p>
+            </div>
+            <div class="card">
+              <span class="dev-badge gold">Modules & Configs</span>
+              <h3>FrostByte</h3>
+              <p>
+                Упаковал все 50 функций в единый каталог, настроил профили конфигураций и проверил стабильность интерфейса.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Пакеты / Кейсы доступа -->
+      <section id="passes">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Варианты новогодних конфигов</h2>
+              <p>Быстрые пресеты под разные сценарии игры и оформления.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Snow Legit</h3>
+              <div class="price-val">Бесплатно</div>
+              <ul class="list-clean">
+                <li>• Мягкий Aim + базовый ESP</li>
+                <li>• Новогодняя тема и снегопад</li>
+                <li>• Быстрый старт без лишнего шума</li>
+              </ul>
+              <a class="btn btn-ghost btn-sm" href="#download">Выбрать конфиг</a>
+            </div>
+            <div class="card" style="border-color: rgba(250, 204, 21, 0.45);">
+              <h3>Santa Rage / Full 50</h3>
+              <div class="price-val">VIP • 100 юзеров</div>
+              <ul class="list-clean">
+                <li>• Доступ ко всем 50 функциям из списка</li>
+                <li>• Расширенные фильтры ESP и камеры</li>
+                <li>• Полный новогодний GUI-пакет</li>
+              </ul>
+              <a class="btn btn-primary btn-sm" href="#download">Открыть загрузку</a>
+            </div>
+            <div class="card">
+              <h3>Sanchez Custom</h3>
+              <div class="price-val">Хардкор-вайб</div>
+              <ul class="list-clean">
+                <li>• Кастомные бинды под себя</li>
+                <li>• Своя цветовая схема и пресеты</li>
+                <li>• Редакция от Санчеса</li>
+              </ul>
+              <a class="btn btn-ghost btn-sm" href="#download">Скачать сборку</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="download">
+        <div class="container">
+          <div class="download-box">
+            <div>
+              <h2>🎄 Скачать новогоднюю сборку для Robran</h2>
+              <p>
+                Уже скачали: <strong>100 человек</strong>. Нажмите кнопку справа, чтобы перейти на страницу загрузки
+                файла в облаке MEGA и получить актуальный архив.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="https://mega.nz/file/Gn43GbSD#oT5hVxenvdz0NkksKWf8-qvs-d7HhVD4zWoZyrgOpzE" target="_blank" rel="noopener noreferrer">
+              Скачать (MEGA)
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="container">
+          <div class="section-head">
+            <h2>Частые вопросы</h2>
+          </div>
+          <details open>
+            <summary>Как работает вход и регистрация на сайте?</summary>
+            <p>
+              При открытии страницы появляется новогоднее окно входа/регистрации. Придумай свой никнейм и пароль
+              (от 3 символов) — профиль сохраняется локально в <code>localStorage</code> браузера, и сайт разблокируется.
+            </p>
+          </details>
+          <details>
+            <summary>Куда ведет кнопка «Скачать»?</summary>
+            <p>
+              Кнопка открывает прямую ссылку на файл в MEGA:
+              <code>https://mega.nz/file/Gn43GbSD#oT5hVxenvdz0NkksKWf8-qvs-d7HhVD4zWoZyrgOpzE</code>.
+            </p>
+          </details>
+          <details>
+            <summary>Можно ли редактировать этот HTML-файл под себя?</summary>
+            <p>
+              Да, весь стиль, снег, гирлянда, система входа, 50 функций и тексты находятся в одном файле — всё легко
+              доработать под свои задачи.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        ❄ ROBRAN Winter Cheat Hub • Разрабы: Санчес (убитый героином), SnowGhost, FrostByte • Скачали: 100 человек.
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const FEATURES_50 = [
+      ["Visuals", "1. 2D Corner Box ESP"],
+      ["Visuals", "2. 3D Bounding Box ESP"],
+      ["Visuals", "3. Skeleton Bone ESP"],
+      ["Visuals", "4. Head Dot & Eye Direction"],
+      ["Visuals", "5. Health & Armor Gradient Bar"],
+      ["Visuals", "6. Player Nickname & Clan Tag"],
+      ["Visuals", "7. Distance Meter (m)"],
+      ["Visuals", "8. Active Weapon & Ammo ESP"],
+      ["Visuals", "9. Snaplines (Top / Center / Bottom)"],
+      ["Visuals", "10. Off-Screen Target Arrows"],
+      ["Visuals", "11. Chams Flat / Glow"],
+      ["Visuals", "12. Visibility Check Color"],
+      ["Visuals", "13. Loot & Container ESP"],
+      ["Visuals", "14. Rare Item Highlight"],
+      ["Visuals", "15. Grenade & Projectile Trajectory"],
+      ["Visuals", "16. Sound ESP Footstep Rings"],
+      ["Aim", "17. Smooth Vector Aim Assist"],
+      ["Aim", "18. Dynamic Aim FOV Circle"],
+      ["Aim", "19. Multi-Bone Target Selector"],
+      ["Aim", "20. Nearest Bone Priority"],
+      ["Aim", "21. Humanized Bezier Curve"],
+      ["Aim", "22. First-Shot Delay Randomizer"],
+      ["Aim", "23. Target Switch Cooldown"],
+      ["Aim", "24. Prediction Velocity Compensation"],
+      ["Aim", "25. Bullet Drop Compensation"],
+      ["Aim", "26. Standalone Recoil Control (RCS)"],
+      ["Aim", "27. RCS Pitch / Yaw Independent"],
+      ["Aim", "28. Triggerbot with Hitchance"],
+      ["Aim", "29. Triggerbot Smoke / Flash Check"],
+      ["Aim", "30. Silent Aim Angle Clamp"],
+      ["Camera", "31. Custom Camera FOV Changer"],
+      ["Camera", "32. Zoom / Sniper FOV Override"],
+      ["Camera", "33. Third-Person Camera Toggle"],
+      ["Camera", "34. FreeCam Spectator Explorer"],
+      ["Camera", "35. No Camera Shake / View Punch"],
+      ["Camera", "36. Night / Winter Skybox Theme"],
+      ["Camera", "37. Fullbright / Ambient Boost"],
+      ["Movement", "38. Auto BunnyHop Assist"],
+      ["Movement", "39. Auto Strafe Optimizer"],
+      ["Movement", "40. Edge Jump Helper"],
+      ["Movement", "41. Fast Crouch / Peek Assist"],
+      ["Movement", "42. Safe Speed Multiplier"],
+      ["Security", "43. StreamProof Overlay Capture Hide"],
+      ["Security", "44. Anti-Screenshot Clean Buffer"],
+      ["Security", "45. Input Timing Jitter Emulator"],
+      ["Security", "46. Telemetry Signature Spoofer"],
+      ["Security", "47. Panic Key Instant Unload (END)"],
+      ["System", "48. Cloud & Local JSON Configs"],
+      ["System", "49. Custom Hotkey Binder"],
+      ["System", "50. Auto-Pip Dependency Resolver"]
+    ];
+
+    const STORAGE_USERS_KEY = "robran_winter_users_v1";
+    const STORAGE_SESSION_KEY = "robran_winter_session_v1";
+    let authMode = "register";
+
+    function getUsers() {
+      try {
+        const raw = localStorage.getItem(STORAGE_USERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveUsers(users) {
+      try {
+        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+      } catch (_) {}
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const tabReg = document.getElementById("tabRegister");
+      const tabLog = document.getElementById("tabLogin");
+      const btn = document.getElementById("authSubmitBtn");
+      const msg = document.getElementById("authMsg");
+
+      if (mode === "register") {
+        tabReg.classList.add("active");
+        tabLog.classList.remove("active");
+        btn.textContent = "Зарегистрироваться и войти";
+        msg.classList.remove("ok");
+        msg.textContent = "Придумай свой новый никнейм и пароль (от 3 символов).";
+      } else {
+        tabLog.classList.add("active");
+        tabReg.classList.remove("active");
+        btn.textContent = "Войти в профиль";
+        msg.classList.remove("ok");
+        msg.textContent = "Введите никнейм и пароль созданного профиля.";
+      }
+    }
+
+    function unlockSiteForUser(username) {
+      try {
+        localStorage.setItem(STORAGE_SESSION_KEY, username);
+      } catch (_) {}
+      document.getElementById("headerUserBadge").textContent = "❄ " + username;
+      document.getElementById("panelUsername").textContent = username + "_Winter.cfg";
+      document.getElementById("authGate").classList.add("hidden");
+      document.getElementById("siteApp").classList.add("unlocked");
+    }
+
+    function logoutToAuth() {
+      try {
+        localStorage.removeItem(STORAGE_SESSION_KEY);
+      } catch (_) {}
+      document.getElementById("authUser").value = "";
+      document.getElementById("authPass").value = "";
+      document.getElementById("siteApp").classList.remove("unlocked");
+      document.getElementById("authGate").classList.remove("hidden");
+      switchAuthTab("login");
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      const u = document.getElementById("authUser").value.trim();
+      const p = document.getElementById("authPass").value;
+      const msg = document.getElementById("authMsg");
+
+      if (u.length < 3) {
+        msg.classList.remove("ok");
+        msg.textContent = "Придумай никнейм длиной не менее 3 символов.";
+        return;
+      }
+      if (p.length < 3) {
+        msg.classList.remove("ok");
+        msg.textContent = "Придумай пароль длиной не менее 3 символов.";
+        return;
+      }
+
+      const users = getUsers();
+
+      if (authMode === "register") {
+        if (Object.prototype.hasOwnProperty.call(users, u) && users[u] !== p) {
+          msg.classList.remove("ok");
+          msg.textContent = "Этот ник уже занят другим паролем. Выбери другой ник или войди в профиль.";
+          return;
+        }
+        users[u] = p;
+        saveUsers(users);
+        msg.classList.add("ok");
+        msg.textContent = "Профиль создан! Заходим на новогодний портал...";
+        setTimeout(() => unlockSiteForUser(u), 240);
+      } else {
+        if (!Object.prototype.hasOwnProperty.call(users, u)) {
+          msg.classList.remove("ok");
+          msg.textContent = "Такого профиля нет. Переключись на «Регистрация» и создай его.";
+          return;
+        }
+        if (users[u] !== p) {
+          msg.classList.remove("ok");
+          msg.textContent = "Неверный пароль для этого никнейма.";
+          return;
+        }
+        msg.classList.add("ok");
+        msg.textContent = "Вход выполнен! Открываем сайт...";
+        setTimeout(() => unlockSiteForUser(u), 240);
+      }
+    }
+
+    // GUI-стенд переключателей
+    const guiState = {
+      esp: [
+        ["2D Corner Box ESP", true],
+        ["Skeleton Bone ESP", true],
+        ["Distance & Health Bar", true],
+        ["Loot & Grenade Trajectory", false]
+      ],
+      aim: [
+        ["Smooth Vector Aim Assist", true],
+        ["Humanized Bezier Curve", true],
+        ["Standalone Recoil Control (RCS)", false],
+        ["Triggerbot Hitchance Check", false]
+      ],
+      winter: [
+        ["Winter Skybox & Snow Overlay", true],
+        ["StreamProof Hide on Capture", true],
+        ["Panic Unload Hotkey (END)", true],
+        ["Auto-Save JSON Config", true]
+      ]
+    };
+
+    let currentGuiTab = "esp";
+
+    function switchGuiTab(tab, btnEl) {
+      currentGuiTab = tab;
+      document.querySelectorAll(".gui-nav-btn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderGuiTab();
+    }
+
+    function renderGuiTab() {
+      const box = document.getElementById("guiTabContent");
+      const rows = guiState[currentGuiTab] || [];
+      box.innerHTML = rows
+        .map(
+          ([title, active], idx) => `
+          <div class="toggle-row ${active ? "on" : ""}" onclick="toggleGuiRow(${idx})">
+            <span>${title}</span>
+            <span class="switch"></span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function toggleGuiRow(idx) {
+      if (!guiState[currentGuiTab] || !guiState[currentGuiTab][idx]) return;
+      guiState[currentGuiTab][idx][1] = !guiState[currentGuiTab][idx][1];
+      renderGuiTab();
+    }
+
+    // Рендер каталога 50 функций
+    function renderFeatures(cat = "ALL") {
+      const grid = document.getElementById("features50Grid");
+      const counter = document.getElementById("featCounterLabel");
+      const list = cat === "ALL" ? FEATURES_50 : FEATURES_50.filter(([c]) => c === cat);
+      counter.textContent = `Показано: ${list.length} / ${FEATURES_50.length}`;
+      grid.innerHTML = list
+        .map(
+          ([category, name]) => `
+          <div class="feat-item">
+            <span class="feat-cat">${category}</span>
+            <span>${name}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function filterFeatures(cat, btnEl) {
+      document.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderFeatures(cat);
+    }
+
+    // Новогодний снегопад на canvas
+    function initSnow() {
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 75 }, (_, i) => ({
+        x: (i * 97) % Math.max(1, w),
+        y: (i * 53) % Math.max(1, h),
+        r: 1.3 + (i % 4) * 0.75,
+        vy: 0.65 + (i % 5) * 0.28,
+        drift: 0.4 + (i % 3) * 0.35,
+        phase: i * 0.6
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const f of flakes) {
+          f.phase += 0.025;
+          f.x += Math.sin(f.phase) * f.drift;
+          f.y += f.vy;
+          if (f.y > h + 8) {
+            f.y = -8;
+            f.x = Math.random() * w;
+          }
+          if (f.x < -10) f.x = w + 10;
+          if (f.x > w + 10) f.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(240, 249, 255, 0.72)";
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    renderGuiTab();
+    renderFeatures("ALL");
+    initSnow();
+
+    try {
+      const savedSession = localStorage.getItem(STORAGE_SESSION_KEY);
+      const users = getUsers();
+      if (savedSession && Object.prototype.hasOwnProperty.call(users, savedSession)) {
+        unlockSiteForUser(savedSession);
+      } else if (Object.keys(users).length > 0) {
+        switchAuthTab("login");
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
